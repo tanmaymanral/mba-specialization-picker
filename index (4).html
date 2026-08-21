@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBA Specialization Finder</title>
+<style>
+  /* ── TOKENS ─────────────────────────────────────────────── */
+  :root {
+    --ink:       #1a1a2e;
+    --ink-soft:  #4a4a6a;
+    --ink-faint: #8888aa;
+    --surface:   #f7f7fc;
+    --card:      #ffffff;
+    --border:    #e4e4f0;
+
+    --accent:    #4f46e5;       /* indigo */
+    --accent-2:  #7c3aed;       /* violet */
+    --accent-3:  #0ea5e9;       /* sky    */
+    --accent-4:  #10b981;       /* emerald*/
+
+    --marketing: #f59e0b;
+    --hr:        #ec4899;
+    --analytics: #4f46e5;
+    --finance:   #10b981;
+
+    --r:  .875rem;   /* 14 px – body */
+    --rm: 1rem;      /* 16 px */
+    --rl: 1.25rem;   /* 20 px */
+    --rx: 1.5rem;    /* 24 px */
+    --rh: 2rem;      /* 32 px */
+
+    --shadow: 0 4px 24px rgba(79,70,229,.10);
+    --shadow-sm: 0 2px 8px rgba(79,70,229,.07);
+    --radius: 1rem;
+    --radius-sm: .5rem;
+
+    --ease: cubic-bezier(.4,0,.2,1);
+    --dur: .22s;
+  }
+
+  /* ── RESET ──────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────────────── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  .shell {
+    width: 100%; max-width: 720px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+    flex: 1;
+  }
+
+  /* ── TYPESCALE ───────────────────────────────────────────── */
+  .display {
+    font-size: clamp(1.75rem, 5vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+  }
+  .headline { font-size: var(--rx); font-weight: 700; letter-spacing: -.02em; }
+  .title    { font-size: var(--rl); font-weight: 600; }
+  .label    { font-size: .75rem;   font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ── GRADIENT BADGE ─────────────────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .3rem .8rem;
+    background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+    border: 1px solid #c7d2fe;
+    border-radius: 100px;
+    font-size: .75rem; font-weight: 700;
+    color: var(--accent); letter-spacing: .04em;
+  }
+
+  /* ── CARDS ───────────────────────────────────────────────── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+  .card-pad { padding: 1.75rem; }
+
+  /* ── BUTTONS ─────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    padding: .75rem 1.75rem;
+    border-radius: .625rem;
+    font-weight: 700; font-size: var(--r);
+    cursor: pointer; border: none; transition: all var(--dur) var(--ease);
+    text-decoration: none; user-select: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(79,70,229,.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(79,70,229,.45); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--ink);
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    border: 1.5px solid transparent;
+  }
+  .btn-ghost:hover { color: var(--ink); background: var(--surface); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+  .btn-sm { padding: .5rem 1rem; font-size: .8rem; }
+
+  /* ── PROGRESS BAR ───────────────────────────────────────── */
+  .progress-wrap { position: sticky; top: 0; z-index: 50; background: var(--card); border-bottom: 1px solid var(--border); padding: .9rem 1.5rem; }
+  .progress-row { display: flex; align-items: center; gap: 1rem; max-width: 720px; margin: 0 auto; }
+  .progress-label { font-size: .8rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .progress-track { flex: 1; height: 6px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  .progress-fill  { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 100px; transition: width .4s var(--ease); }
+  .progress-pct   { font-size: .8rem; font-weight: 700; color: var(--ink-faint); white-space: nowrap; }
+
+  /* ── LIKERT CARDS ───────────────────────────────────────── */
+  .likert-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: .5rem;
+    margin-top: 1.25rem;
+  }
+  @media (max-width: 520px) { .likert-grid { grid-template-columns: 1fr 1fr; gap: .5rem; } }
+  .likert-opt { display: none; }
+  .likert-lbl {
+    display: flex; flex-direction: column; align-items: center; gap: .45rem;
+    padding: .75rem .4rem;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: .75rem; font-weight: 600; color: var(--ink-soft); text-align: center;
+    transition: all var(--dur) var(--ease);
+    position: relative;
+    background: var(--card);
+  }
+  .likert-lbl:hover { border-color: var(--accent); color: var(--accent); background: #f0efff; }
+  .likert-dot {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    transition: all var(--dur) var(--ease);
+    flex-shrink: 0;
+  }
+  .likert-opt:checked + .likert-lbl {
+    border-color: var(--accent);
+    background: #eef2ff;
+    color: var(--accent);
+  }
+  .likert-opt:checked + .likert-lbl .likert-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,70,229,.15);
+  }
+
+  /* ── QUESTION TEXT ──────────────────────────────────────── */
+  .q-card { padding: 2rem; }
+  .q-number { font-size: .75rem; font-weight: 700; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-bottom: .6rem; }
+  .q-text   { font-size: 1.05rem; font-weight: 600; color: var(--ink); line-height: 1.55; }
+
+  /* ── NAV ROW ─────────────────────────────────────────────── */
+  .nav-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 1.5rem; gap: 1rem;
+  }
+
+  /* ── RESULTS ─────────────────────────────────────────────── */
+  .results-header {
+    text-align: center;
+    padding: 3rem 1.25rem 2rem;
+    background: linear-gradient(160deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+    color: #fff;
+  }
+  .results-header .badge { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.25); color: #e0e7ff; }
+  .results-header .display { color: #fff; margin-top: .75rem; }
+  .results-header p { color: #c7d2fe; margin-top: .5rem; }
+
+  /* domain score cards */
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 480px) { .score-grid { grid-template-columns: 1fr; } }
+  .score-card {
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    position: relative; overflow: hidden;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+  }
+  .score-card::before { content: ''; position: absolute; inset: 0; opacity: .07; }
+  .score-card.marketing  { border-color: var(--marketing);  }
+  .score-card.hr         { border-color: var(--hr);         }
+  .score-card.analytics  { border-color: var(--analytics);  }
+  .score-card.finance    { border-color: var(--finance);     }
+  .score-card .s-domain  { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+  .score-card.marketing  .s-domain { color: var(--marketing); }
+  .score-card.hr         .s-domain { color: var(--hr);        }
+  .score-card.analytics  .s-domain { color: var(--analytics); }
+  .score-card.finance    .s-domain { color: var(--finance);   }
+  .score-card .s-pct     { font-size: 2.25rem; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: .25rem 0; }
+  .score-card .s-band    { font-size: .7rem; font-weight: 600; padding: .2rem .5rem; border-radius: 100px; display: inline-block; }
+  .score-card .s-bar-track { height: 4px; border-radius: 100px; background: var(--border); margin-top: .75rem; overflow: hidden; }
+  .score-card .s-bar-fill  { height: 100%; border-radius: 100px; transition: width .8s var(--ease); }
+  .score-card.marketing  .s-bar-fill { background: var(--marketing); }
+  .score-card.hr         .s-bar-fill { background: var(--hr);        }
+  .score-card.analytics  .s-bar-fill { background: var(--analytics); }
+  .score-card.finance    .s-bar-fill { background: var(--finance);   }
+  .score-card.marketing  .s-pct { color: var(--marketing); }
+  .score-card.hr         .s-pct { color: var(--hr);        }
+  .score-card.analytics  .s-pct { color: var(--analytics); }
+  .score-card.finance    .s-pct { color: var(--finance);   }
+
+  /* band colours */
+  .band-exc { background: #d1fae5; color: #065f46; }
+  .band-str { background: #dbeafe; color: #1e40af; }
+  .band-goo { background: #ede9fe; color: #5b21b6; }
+  .band-mod { background: #fef3c7; color: #92400e; }
+  .band-low { background: #fee2e2; color: #991b1b; }
+
+  /* major / minor recommendation */
+  .rec-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;
+  }
+  @media (max-width: 480px) { .rec-row { grid-template-columns: 1fr; } }
+  .rec-card {
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .rec-card.major {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+  }
+  .rec-card.minor {
+    background: var(--card);
+    border: 2px solid var(--border);
+    color: var(--ink);
+  }
+  .rec-card .rec-role   { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
+  .rec-card .rec-name   { font-size: 1.3rem; font-weight: 800; margin-top: .3rem; }
+  .rec-card .rec-pct    { font-size: .875rem; font-weight: 600; margin-top: .2rem; opacity: .8; }
+  .rec-card.major .rec-role { color: #c7d2fe; }
+  .rec-card.major .rec-name { color: #fff; }
+
+  /* radar chart */
+  #radar-canvas { display: block; margin: 0 auto; max-width: 340px; }
+
+  /* explanation sections */
+  .expl-section { margin-bottom: 1.5rem; }
+  .expl-section h3 { font-size: .875rem; font-weight: 700; color: var(--accent); letter-spacing: .04em; text-transform: uppercase; margin-bottom: .75rem; }
+  .expl-section p  { font-size: .9rem; color: var(--ink-soft); line-height: 1.7; }
+  .insight-list { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+  .insight-list li { font-size: .875rem; color: var(--ink-soft); display: flex; align-items: flex-start; gap: .5rem; line-height: 1.5; }
+  .insight-list li::before { content: '→'; color: var(--accent); font-weight: 700; flex-shrink: 0; }
+
+  .note-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    font-size: .8rem;
+    color: #0c4a6e;
+    line-height: 1.6;
+  }
+
+  /* action row */
+  .action-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+
+  /* ── WELCOME ─────────────────────────────────────────────── */
+  .welcome-hero { text-align: center; padding: 4rem 0 2rem; }
+  .meta-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: 1.5rem 0; }
+  .meta-pill {
+    display: flex; align-items: center; gap: .35rem;
+    padding: .4rem .85rem;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: .8rem; font-weight: 600; color: var(--ink-soft);
+  }
+  .meta-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+  .meta-pill .dot.blue { background: var(--analytics); }
+  .meta-pill .dot.amber { background: var(--marketing); }
+  .meta-pill .dot.green { background: var(--finance); }
+
+  .info-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 1rem; margin: 2rem 0;
+  }
+  @media (max-width: 460px) { .info-grid { grid-template-columns: 1fr; } }
+  .info-tile {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 1rem 1.25rem;
+  }
+  .info-tile .i-icon { font-size: 1.25rem; margin-bottom: .3rem; }
+  .info-tile .i-text { font-size: .8rem; color: var(--ink-soft); line-height: 1.5; }
+
+  /* ── UTILS ───────────────────────────────────────────────── */
+  .mt-1 { margin-top: .5rem; } .mt-2 { margin-top: 1rem; } .mt-3 { margin-top: 1.5rem; } .mt-4 { margin-top: 2rem; }
+  .mb-1 { margin-bottom: .5rem; } .mb-2 { margin-bottom: 1rem; }
+  .flex-center { display: flex; justify-content: center; }
+  .text-center { text-align: center; }
+  .separator { height: 1px; background: var(--border); margin: 2rem 0; }
+  .section-head { margin-bottom: 1.25rem; }
+  .section-head .headline { font-size: 1.1rem; }
+  .close-score-note {
+    background: #fdf4ff; border: 1px solid #e9d5ff;
+    border-radius: var(--radius-sm); padding: 1rem 1.25rem;
+    font-size: .875rem; color: #6b21a8; line-height: 1.6; margin-bottom: 1rem;
+  }
+
+  /* PRINT */
+  @media print {
+    .screen:not(#results-screen) { display: none !important; }
+    .results-header { background: #312e81 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .btn { display: none !important; }
+    .progress-wrap { display: none; }
+  }
+
+  /* ANIMATION */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-up { animation: fadeUp .45s var(--ease) both; }
+  .delay-1 { animation-delay: .08s; } .delay-2 { animation-delay: .16s; } .delay-3 { animation-delay: .24s; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ SCREEN 1 — WELCOME ═══════════════ -->
+<div id="welcome-screen" class="screen active">
+  <div class="shell">
+    <div class="welcome-hero fade-up">
+      <div class="badge">MBA Career Intelligence</div>
+      <h1 class="display mt-2">MBA Specialization<br>Finder</h1>
+      <p class="mt-2" style="color:var(--ink-soft);font-size:1.05rem;max-width:500px;margin-left:auto;margin-right:auto;">
+        Discover the <strong>Major &amp; Minor</strong> specialization that best matches your natural strengths, decision-making style, and professional inclinations.
+      </p>
+    </div>
+
+    <div class="meta-pills fade-up delay-1">
+      <span class="meta-pill"><span class="dot blue"></span> 40 Questions</span>
+      <span class="meta-pill"><span class="dot amber"></span> 8–12 Minutes</span>
+      <span class="meta-pill"><span class="dot green"></span> Weighted Scoring</span>
+    </div>
+
+    <div class="info-grid fade-up delay-2">
+      <div class="info-tile"><div class="i-icon">🎯</div><strong>What it measures</strong><div class="i-text mt-1">Your suitability across Marketing, HR Management, Business Analytics, and Finance — using psychometric weighting, not simple tallies.</div></div>
+      <div class="info-tile"><div class="i-icon">🔀</div><strong>Randomized every attempt</strong><div class="i-text mt-1">10 questions are drawn at random from each domain's 20-question pool, so each attempt surfaces fresh perspectives.</div></div>
+      <div class="info-tile"><div class="i-icon">🧠</div><strong>No right or wrong</strong><div class="i-text mt-1">Respond instinctively. The assessment measures preference and fit, not knowledge. Overthinking skews the result.</div></div>
+      <div class="info-tile"><div class="i-icon">🔒</div><strong>Completely private</strong><div class="i-text mt-1">Everything runs in your browser. Nothing is transmitted or stored anywhere outside this page.</div></div>
+    </div>
+
+    <div class="flex-center fade-up delay-3 mt-3">
+      <button class="btn btn-primary" onclick="startAssessment()" style="padding:.9rem 2.5rem;font-size:1rem;">
+        Start Assessment →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 2 — ASSESSMENT ═══════════════ -->
+<div id="assessment-screen" class="screen">
+  <div class="progress-wrap">
+    <div class="progress-row">
+      <span class="progress-label" id="q-counter">Question 1 of 40</span>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:2.5%"></div></div>
+      <span class="progress-pct" id="progress-pct">3%</span>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div id="question-container" class="mt-3">
+      <!-- injected by JS -->
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" id="btn-prev" onclick="navigate(-1)">← Previous</button>
+      <button class="btn btn-primary"   id="btn-next" onclick="navigate(+1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SCREEN 3 — RESULTS ═══════════════ -->
+<div id="results-screen" class="screen">
+  <div class="results-header">
+    <div class="badge">Assessment Complete</div>
+    <h1 class="display mt-2">Your MBA Profile</h1>
+    <p>Based on your responses, here is your personalised specialization analysis.</p>
+  </div>
+
+  <div class="shell">
+
+    <!-- Score cards -->
+    <div class="section-head mt-4"><div class="label">Specialization Scores</div><h2 class="headline mt-1">Your Profile Breakdown</h2></div>
+    <div id="score-grid" class="score-grid"></div>
+
+    <!-- Major / Minor -->
+    <div class="section-head mt-2"><div class="label">Recommendation</div><h2 class="headline mt-1">Recommended Combination</h2></div>
+    <div id="close-score-note" style="display:none" class="close-score-note"></div>
+    <div id="rec-row" class="rec-row"></div>
+
+    <!-- Radar chart -->
+    <div class="section-head mt-3 text-center"><div class="label">Visual Summary</div><h2 class="headline mt-1">Competency Radar</h2></div>
+    <canvas id="radar-canvas" width="340" height="340"></canvas>
+
+    <div class="separator"></div>
+
+    <!-- Explanation -->
+    <div id="explanation-section"></div>
+
+    <div class="separator"></div>
+
+    <!-- Strengths & Explore -->
+    <div id="strengths-section"></div>
+
+    <div class="separator"></div>
+
+    <!-- Answer insights -->
+    <div class="section-head"><div class="label">Answer Analysis</div><h2 class="headline mt-1">What Your Answers Suggest</h2></div>
+    <div id="insights-section"></div>
+
+    <div class="separator"></div>
+
+    <!-- Stability note -->
+    <div class="note-box">
+      <strong>About score stability:</strong> Your result reflects your responses to this assessment. Because questions are randomly selected, minor score variations may occur between attempts. If two specializations consistently rank highly across multiple attempts, they are likely to represent a stronger underlying fit.
+    </div>
+
+    <div class="action-row mt-3">
+      <button class="btn btn-primary" onclick="retake()">↺ Retake Assessment</button>
+      <button class="btn btn-secondary" onclick="window.print()">🖨 Print Results</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  QUESTION BANK  (80 questions, 20 per domain)
+//  weights: marketing, hr, analytics, finance
+//  reverse: true = higher agreement REDUCES score
+// ══════════════════════════════════════════════════════
+const QUESTION_BANK = {
+
+  marketing: [
+    { id:"M01", domain:"marketing", reverse:false,
+      q:"I enjoy understanding why customers choose one brand over another.",
+      w:{marketing:1.0, hr:0.1, analytics:0.4, finance:0.1} },
+    { id:"M02", domain:"marketing", reverse:false,
+      q:"Crafting a compelling brand story feels more exciting to me than analysing a spreadsheet.",
+      w:{marketing:1.0, hr:0.2, analytics:0.1, finance:0.1} },
+    { id:"M03", domain:"marketing", reverse:false,
+      q:"I naturally notice how different companies position their products against competitors.",
+      w:{marketing:1.0, hr:0.1, analytics:0.3, finance:0.2} },
+    { id:"M04", domain:"marketing", reverse:false,
+      q:"I would enjoy designing an advertising campaign more than building a financial model.",
+      w:{marketing:1.0, hr:0.1, analytics:0.1, finance:0.0} },
+    { id:"M05", domain:"marketing", reverse:false,
+      q:"Understanding consumer psychology is something I find genuinely fascinating.",
+      w:{marketing:1.0, hr:0.3, analytics:0.3, finance:0.0} },
+    { id:"M06", domain:"marketing", reverse:false,
+      q:"I would be comfortable making pricing decisions based on perceived customer value rather than just cost.",
+      w:{marketing:0.9, hr:0.0, analytics:0.4, finance:0.3} },
+    { id:"M07", domain:"marketing", reverse:false,
+      q:"When I see a successful social media campaign, I am curious about the strategy behind it.",
+      w:{marketing:1.0, hr:0.1, analytics:0.3, finance:0.0} },
+    { id:"M08", domain:"marketing", reverse:false,
+      q:"I enjoy identifying which customer segments would respond differently to the same product.",
+      w:{marketing:1.0, hr:0.1, analytics:0.5, finance:0.1} },
+    { id:"M09", domain:"marketing", reverse:false,
+      q:"I would find it satisfying to monitor a digital marketing campaign and optimise it in real time.",
+      w:{marketing:1.0, hr:0.0, analytics:0.5, finance:0.1} },
+    { id:"M10", domain:"marketing", reverse:false,
+      q:"I believe strong communication and persuasion are among the most valuable skills in business.",
+      w:{marketing:0.9, hr:0.5, analytics:0.1, finance:0.1} },
+    { id:"M11", domain:"marketing", reverse:false,
+      q:"I find market research methodologies — surveys, focus groups, ethnography — intellectually interesting.",
+      w:{marketing:0.9, hr:0.2, analytics:0.5, finance:0.0} },
+    { id:"M12", domain:"marketing", reverse:false,
+      q:"I can easily imagine myself presenting a brand relaunch strategy to a leadership team.",
+      w:{marketing:1.0, hr:0.3, analytics:0.2, finance:0.1} },
+    { id:"M13", domain:"marketing", reverse:false,
+      q:"I am drawn to creative work that influences how people think and feel about products.",
+      w:{marketing:1.0, hr:0.2, analytics:0.1, finance:0.0} },
+    { id:"M14", domain:"marketing", reverse:false,
+      q:"I would enjoy working on customer acquisition strategies more than treasury management.",
+      w:{marketing:1.0, hr:0.1, analytics:0.2, finance:0.0} },
+    { id:"M15", domain:"marketing", reverse:false,
+      q:"I think understanding cultural trends is important for making good business decisions.",
+      w:{marketing:0.9, hr:0.3, analytics:0.3, finance:0.1} },
+    { id:"M16", domain:"marketing", reverse:true,
+      q:"I rarely think about why certain advertisements are more effective than others.",
+      w:{marketing:0.9, hr:0.0, analytics:0.2, finance:0.0} },
+    { id:"M17", domain:"marketing", reverse:false,
+      q:"I would find it interesting to track how customer loyalty evolves over a product's lifecycle.",
+      w:{marketing:1.0, hr:0.1, analytics:0.4, finance:0.2} },
+    { id:"M18", domain:"marketing", reverse:false,
+      q:"Translating qualitative customer feedback into a product improvement recommendation excites me.",
+      w:{marketing:0.9, hr:0.2, analytics:0.5, finance:0.1} },
+    { id:"M19", domain:"marketing", reverse:true,
+      q:"I find branding and visual identity work superficial compared to hard numbers.",
+      w:{marketing:0.8, hr:0.0, analytics:0.3, finance:0.2} },
+    { id:"M20", domain:"marketing", reverse:false,
+      q:"I would enjoy studying how price changes affect consumer demand across market segments.",
+      w:{marketing:0.9, hr:0.0, analytics:0.5, finance:0.4} },
+  ],
+
+  hr: [
+    { id:"H01", domain:"hr", reverse:false,
+      q:"I find understanding what motivates people at work genuinely interesting.",
+      w:{marketing:0.2, hr:1.0, analytics:0.2, finance:0.0} },
+    { id:"H02", domain:"hr", reverse:false,
+      q:"I would enjoy designing a process to identify and develop high-potential employees.",
+      w:{marketing:0.1, hr:1.0, analytics:0.3, finance:0.1} },
+    { id:"H03", domain:"hr", reverse:false,
+      q:"I am comfortable having difficult conversations to resolve interpersonal conflicts in a team.",
+      w:{marketing:0.2, hr:1.0, analytics:0.1, finance:0.0} },
+    { id:"H04", domain:"hr", reverse:false,
+      q:"I believe a company's culture is one of its most important competitive advantages.",
+      w:{marketing:0.3, hr:1.0, analytics:0.2, finance:0.1} },
+    { id:"H05", domain:"hr", reverse:false,
+      q:"I would be interested in building a performance management system that fairly evaluates employees.",
+      w:{marketing:0.1, hr:1.0, analytics:0.4, finance:0.1} },
+    { id:"H06", domain:"hr", reverse:false,
+      q:"I enjoy helping others develop their professional skills more than optimising financial returns.",
+      w:{marketing:0.2, hr:1.0, analytics:0.1, finance:0.0} },
+    { id:"H07", domain:"hr", reverse:false,
+      q:"I can imagine myself leading a structured recruitment and selection process.",
+      w:{marketing:0.1, hr:1.0, analytics:0.3, finance:0.0} },
+    { id:"H08", domain:"hr", reverse:false,
+      q:"I think understanding organisational dynamics is essential for any business leader.",
+      w:{marketing:0.2, hr:1.0, analytics:0.2, finance:0.1} },
+    { id:"H09", domain:"hr", reverse:false,
+      q:"I would find it meaningful to design a training programme that measurably improves team performance.",
+      w:{marketing:0.1, hr:1.0, analytics:0.4, finance:0.1} },
+    { id:"H10", domain:"hr", reverse:false,
+      q:"I naturally pay attention to team morale and notice when group dynamics shift.",
+      w:{marketing:0.2, hr:1.0, analytics:0.1, finance:0.0} },
+    { id:"H11", domain:"hr", reverse:false,
+      q:"I am drawn to leadership roles where I can shape how an organisation develops its people.",
+      w:{marketing:0.2, hr:1.0, analytics:0.2, finance:0.1} },
+    { id:"H12", domain:"hr", reverse:false,
+      q:"I think using workforce analytics to inform HR decisions is both important and exciting.",
+      w:{marketing:0.1, hr:0.9, analytics:0.5, finance:0.2} },
+    { id:"H13", domain:"hr", reverse:false,
+      q:"I would enjoy facilitating a workshop designed to improve cross-functional collaboration.",
+      w:{marketing:0.3, hr:1.0, analytics:0.1, finance:0.0} },
+    { id:"H14", domain:"hr", reverse:false,
+      q:"I believe that how a company treats its employees directly affects its long-term profitability.",
+      w:{marketing:0.1, hr:1.0, analytics:0.2, finance:0.3} },
+    { id:"H15", domain:"hr", reverse:false,
+      q:"I would find it satisfying to design a compensation structure that balances fairness and motivation.",
+      w:{marketing:0.1, hr:0.9, analytics:0.3, finance:0.4} },
+    { id:"H16", domain:"hr", reverse:true,
+      q:"I find managing people's emotions and expectations tedious compared to quantitative work.",
+      w:{marketing:0.1, hr:0.9, analytics:0.3, finance:0.2} },
+    { id:"H17", domain:"hr", reverse:false,
+      q:"I think employee engagement surveys provide genuinely valuable strategic insights.",
+      w:{marketing:0.1, hr:1.0, analytics:0.4, finance:0.1} },
+    { id:"H18", domain:"hr", reverse:false,
+      q:"I would enjoy advising a CEO on how to restructure a team to improve performance.",
+      w:{marketing:0.1, hr:1.0, analytics:0.3, finance:0.2} },
+    { id:"H19", domain:"hr", reverse:true,
+      q:"I prefer working with systems and data rather than directly with people's career challenges.",
+      w:{marketing:0.0, hr:0.8, analytics:0.5, finance:0.3} },
+    { id:"H20", domain:"hr", reverse:false,
+      q:"Designing an onboarding experience that makes new hires feel genuinely included would appeal to me.",
+      w:{marketing:0.3, hr:1.0, analytics:0.2, finance:0.0} },
+  ],
+
+  analytics: [
+    { id:"A01", domain:"analytics", reverse:false,
+      q:"I enjoy finding patterns in large datasets that reveal unexpected business insights.",
+      w:{marketing:0.3, hr:0.1, analytics:1.0, finance:0.4} },
+    { id:"A02", domain:"analytics", reverse:false,
+      q:"I would rather build a predictive model than write a creative brief.",
+      w:{marketing:0.0, hr:0.0, analytics:1.0, finance:0.4} },
+    { id:"A03", domain:"analytics", reverse:false,
+      q:"I find visualising data in dashboards to be a satisfying and important business skill.",
+      w:{marketing:0.3, hr:0.2, analytics:1.0, finance:0.3} },
+    { id:"A04", domain:"analytics", reverse:false,
+      q:"I am comfortable drawing conclusions from statistical outputs even when results are ambiguous.",
+      w:{marketing:0.1, hr:0.1, analytics:1.0, finance:0.4} },
+    { id:"A05", domain:"analytics", reverse:false,
+      q:"I think a business decision should always be backed by quantitative evidence.",
+      w:{marketing:0.2, hr:0.2, analytics:1.0, finance:0.4} },
+    { id:"A06", domain:"analytics", reverse:false,
+      q:"I would find it interesting to use machine learning to improve a business process.",
+      w:{marketing:0.1, hr:0.1, analytics:1.0, finance:0.3} },
+    { id:"A07", domain:"analytics", reverse:false,
+      q:"I enjoy deconstructing a complex business problem into smaller logical components.",
+      w:{marketing:0.2, hr:0.2, analytics:1.0, finance:0.4} },
+    { id:"A08", domain:"analytics", reverse:false,
+      q:"I can imagine myself spending hours analysing a dataset to find the root cause of a business problem.",
+      w:{marketing:0.1, hr:0.0, analytics:1.0, finance:0.3} },
+    { id:"A09", domain:"analytics", reverse:false,
+      q:"Business intelligence tools like Power BI or Tableau interest me more than most other software.",
+      w:{marketing:0.2, hr:0.1, analytics:1.0, finance:0.3} },
+    { id:"A10", domain:"analytics", reverse:false,
+      q:"I think the most powerful thing a manager can do is replace guesswork with reliable data.",
+      w:{marketing:0.2, hr:0.3, analytics:1.0, finance:0.4} },
+    { id:"A11", domain:"analytics", reverse:false,
+      q:"I enjoy building logical frameworks to evaluate complex trade-offs.",
+      w:{marketing:0.2, hr:0.2, analytics:1.0, finance:0.5} },
+    { id:"A12", domain:"analytics", reverse:false,
+      q:"I would feel more confident presenting a data-backed recommendation than an intuition-based one.",
+      w:{marketing:0.2, hr:0.1, analytics:1.0, finance:0.4} },
+    { id:"A13", domain:"analytics", reverse:false,
+      q:"I notice numerical inconsistencies in reports more quickly than most people.",
+      w:{marketing:0.1, hr:0.0, analytics:1.0, finance:0.5} },
+    { id:"A14", domain:"analytics", reverse:false,
+      q:"I am interested in how AI can improve decision-making in business operations.",
+      w:{marketing:0.2, hr:0.1, analytics:1.0, finance:0.3} },
+    { id:"A15", domain:"analytics", reverse:false,
+      q:"I would find it satisfying to identify a data quality issue that was distorting a company's strategy.",
+      w:{marketing:0.1, hr:0.1, analytics:1.0, finance:0.4} },
+    { id:"A16", domain:"analytics", reverse:true,
+      q:"I find working with large amounts of numerical information tedious and unrewarding.",
+      w:{marketing:0.1, hr:0.1, analytics:0.9, finance:0.4} },
+    { id:"A17", domain:"analytics", reverse:false,
+      q:"I am comfortable explaining the results of a statistical analysis to a non-technical audience.",
+      w:{marketing:0.3, hr:0.3, analytics:1.0, finance:0.3} },
+    { id:"A18", domain:"analytics", reverse:false,
+      q:"I enjoy evaluating whether a proposed business strategy is supported by the underlying data.",
+      w:{marketing:0.2, hr:0.1, analytics:1.0, finance:0.5} },
+    { id:"A19", domain:"analytics", reverse:true,
+      q:"I am more comfortable trusting my gut feeling than relying on data models.",
+      w:{marketing:0.2, hr:0.2, analytics:0.9, finance:0.3} },
+    { id:"A20", domain:"analytics", reverse:false,
+      q:"I would be interested in designing an experiment to test whether a new business initiative works.",
+      w:{marketing:0.4, hr:0.2, analytics:1.0, finance:0.3} },
+  ],
+
+  finance: [
+    { id:"F01", domain:"finance", reverse:false,
+      q:"I enjoy analysing whether an investment opportunity provides sufficient return for its level of risk.",
+      w:{marketing:0.1, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F02", domain:"finance", reverse:false,
+      q:"I would find building a discounted cash flow model intellectually satisfying.",
+      w:{marketing:0.0, hr:0.0, analytics:0.6, finance:1.0} },
+    { id:"F03", domain:"finance", reverse:false,
+      q:"I am comfortable reading and interpreting a company's financial statements.",
+      w:{marketing:0.1, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F04", domain:"finance", reverse:false,
+      q:"I think understanding the cost of capital is essential for making good strategic decisions.",
+      w:{marketing:0.1, hr:0.0, analytics:0.4, finance:1.0} },
+    { id:"F05", domain:"finance", reverse:false,
+      q:"I would enjoy working in corporate finance, evaluating mergers, acquisitions, or capital raising.",
+      w:{marketing:0.1, hr:0.0, analytics:0.4, finance:1.0} },
+    { id:"F06", domain:"finance", reverse:false,
+      q:"I find financial planning and budgeting to be an interesting intellectual challenge.",
+      w:{marketing:0.1, hr:0.1, analytics:0.5, finance:1.0} },
+    { id:"F07", domain:"finance", reverse:false,
+      q:"I am naturally drawn to understanding how financial markets price risk.",
+      w:{marketing:0.0, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F08", domain:"finance", reverse:false,
+      q:"I believe strong cost management is as important as revenue growth for long-term business success.",
+      w:{marketing:0.1, hr:0.0, analytics:0.4, finance:1.0} },
+    { id:"F09", domain:"finance", reverse:false,
+      q:"I would find it meaningful to advise a company on how to allocate its capital most efficiently.",
+      w:{marketing:0.1, hr:0.0, analytics:0.4, finance:1.0} },
+    { id:"F10", domain:"finance", reverse:false,
+      q:"I enjoy thinking about the financial trade-offs involved in major strategic decisions.",
+      w:{marketing:0.1, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F11", domain:"finance", reverse:false,
+      q:"I would be comfortable presenting a profitability analysis and recommending corrective actions.",
+      w:{marketing:0.2, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F12", domain:"finance", reverse:false,
+      q:"I find valuation — determining what a business is worth — to be a fascinating intellectual exercise.",
+      w:{marketing:0.0, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F13", domain:"finance", reverse:false,
+      q:"I think managing a portfolio of investments requires both analytical rigor and sound judgement.",
+      w:{marketing:0.0, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F14", domain:"finance", reverse:false,
+      q:"I am interested in how macroeconomic variables like interest rates affect corporate strategy.",
+      w:{marketing:0.2, hr:0.0, analytics:0.4, finance:1.0} },
+    { id:"F15", domain:"finance", reverse:false,
+      q:"I would find it satisfying to identify where a company is losing profitability and fix it.",
+      w:{marketing:0.1, hr:0.1, analytics:0.5, finance:1.0} },
+    { id:"F16", domain:"finance", reverse:true,
+      q:"I find financial modelling work dry and would prefer roles involving creativity or human interaction.",
+      w:{marketing:0.3, hr:0.3, analytics:0.3, finance:0.9} },
+    { id:"F17", domain:"finance", reverse:false,
+      q:"I believe understanding the financial implications of a strategy is crucial before endorsing it.",
+      w:{marketing:0.1, hr:0.1, analytics:0.4, finance:1.0} },
+    { id:"F18", domain:"finance", reverse:false,
+      q:"I would enjoy a role that requires evaluating the financial health of companies for investment purposes.",
+      w:{marketing:0.0, hr:0.0, analytics:0.5, finance:1.0} },
+    { id:"F19", domain:"finance", reverse:true,
+      q:"I dislike working with numerical information when making business decisions.",
+      w:{marketing:0.1, hr:0.1, analytics:0.5, finance:0.9} },
+    { id:"F20", domain:"finance", reverse:false,
+      q:"I think understanding working capital management separates good managers from great ones.",
+      w:{marketing:0.0, hr:0.0, analytics:0.4, finance:1.0} },
+  ]
+};
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+let assessment = [];   // selected 40 questions (randomised order)
+let answers    = {};   // { questionId: value 1–5 }
+let currentIdx = 0;
+let results    = null;
+
+// ══════════════════════════════════════════════════════
+//  QUESTION SELECTION
+//  Pick 10 from each domain, then shuffle the 40
+// ══════════════════════════════════════════════════════
+function pickQuestions() {
+  const pick = (arr) => {
+    const shuffled = [...arr].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 10);
+  };
+  const selected = [
+    ...pick(QUESTION_BANK.marketing),
+    ...pick(QUESTION_BANK.hr),
+    ...pick(QUESTION_BANK.analytics),
+    ...pick(QUESTION_BANK.finance)
+  ];
+  // Fisher-Yates shuffle
+  for (let i = selected.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [selected[i], selected[j]] = [selected[j], selected[i]];
+  }
+  return selected; // 40 questions in random domain-mixed order
+}
+
+// ══════════════════════════════════════════════════════
+//  SCORING
+// ══════════════════════════════════════════════════════
+
+// Converts raw answer (1–5) to normalised 0–100, respecting reverse flag
+function normaliseAnswer(value, reverse) {
+  const map = [0, 25, 50, 75, 100]; // indices 0–4 → answers 1–5
+  const norm = map[value - 1];
+  return reverse ? 100 - norm : norm;
+}
+
+/**
+ * Compute weighted scores for all 4 domains.
+ * For each question the contribution to a domain score is:
+ *   norm * domain_weight
+ * Final score = sum of contributions / (10 * max possible contribution per domain)
+ * We normalise per domain by dividing by the max achievable sum for that domain.
+ */
+function computeScores() {
+  const domains = ['marketing','hr','analytics','finance'];
+  const raw = { marketing:0, hr:0, analytics:0, finance:0 };
+
+  // Maximum possible: each domain has 10 questions selected;
+  // for each question, max normalised = 100, max weight = 1.0 (as defined in bank)
+  // We compute a "max achievable" per domain across the selected questions.
+  const maxAch = { marketing:0, hr:0, analytics:0, finance:0 };
+
+  assessment.forEach(q => {
+    const val = answers[q.id] || 3; // default neutral if somehow unanswered
+    const norm = normaliseAnswer(val, q.reverse);
+    domains.forEach(d => {
+      raw[d] += norm * q.w[d];
+      maxAch[d] += 100 * q.w[d]; // max if all answers were 100 (normalised)
+    });
+  });
+
+  const scores = {};
+  domains.forEach(d => {
+    scores[d] = maxAch[d] > 0 ? (raw[d] / maxAch[d]) * 100 : 0;
+    scores[d] = Math.round(scores[d] * 10) / 10; // 1 decimal
+  });
+  return scores;
+}
+
+// Sort domains descending
+function rankScores(scores) {
+  return Object.entries(scores).sort((a,b) => b[1] - a[1]);
+}
+
+// Determine score band label & CSS class
+function scoreBand(pct) {
+  if (pct >= 85) return { label:'Exceptional Fit', cls:'band-exc' };
+  if (pct >= 75) return { label:'Strong Fit',      cls:'band-str' };
+  if (pct >= 65) return { label:'Good Fit',        cls:'band-goo' };
+  if (pct >= 50) return { label:'Moderate Fit',    cls:'band-mod' };
+  return              { label:'Low Fit',           cls:'band-low' };
+}
+
+// Domain display names
+const DOMAIN_NAMES = {
+  marketing: 'Marketing',
+  hr:        'Human Resource Management',
+  analytics: 'Business Analytics',
+  finance:   'Finance'
+};
+
+// ══════════════════════════════════════════════════════
+//  DYNAMIC EXPLANATION GENERATOR
+// ══════════════════════════════════════════════════════
+
+function generateExplanation(ranked, scores) {
+  const [major, minor] = ranked;
+  const majorName  = DOMAIN_NAMES[major[0]];
+  const minorName  = DOMAIN_NAMES[minor[0]];
+  const majorScore = major[1];
+  const minorScore = minor[1];
+
+  // Traits per domain (used to build descriptions)
+  const traits = {
+    marketing: ['customer-centric thinking','brand strategy','persuasive communication',
+                'market insight','creative problem-solving','campaign strategy'],
+    hr:        ['people development','organisational behaviour','talent management',
+                'conflict resolution','leadership','employee engagement'],
+    analytics: ['structured problem-solving','data interpretation','logical reasoning',
+                'evidence-based decision-making','pattern recognition','predictive thinking'],
+    finance:   ['financial rigour','investment analysis','risk assessment',
+                'capital allocation','profitability management','quantitative precision']
+  };
+
+  const pick = (arr, n) => {
+    const sh = [...arr].sort(() => Math.random()-.5);
+    return sh.slice(0, n);
+  };
+
+  const majorTraits = pick(traits[major[0]], 4);
+  const minorTraits = pick(traits[minor[0]], 3);
+
+  const majorDesc = majorScore >= 80
+    ? "a notably strong and consistent" : majorScore >= 70
+    ? "a clear and meaningful" : "a genuine";
+
+  const minorDesc = minorScore >= 75
+    ? "equally strong" : minorScore >= 65
+    ? "complementary" : "secondary but meaningful";
+
+  return {
+    majorWhy: `Your responses indicate ${majorDesc} preference for ${majorTraits.slice(0,-1).join(', ')}, and ${majorTraits.slice(-1)[0]}. This pattern suggests that ${majorName} aligns closely with your natural inclinations and the type of business challenges you find most compelling.`,
+    minorWhy: `Alongside your primary profile, your answers reveal ${minorDesc} interest in ${minorTraits.join(', ')}. This makes ${minorName} a well-suited minor — it reinforces your strengths in ${majorName} while broadening your skillset across adjacent business functions.`,
+    combo:    `Combining ${majorName} as your major with ${minorName} as your minor positions you to bridge ${majorTraits[0]} with ${minorTraits[0]}, a pairing that is increasingly valued in modern business leadership.`
+  };
+}
+
+// ══════════════════════════════════════════════════════
+//  STRENGTHS & EXPLORE  (dynamic, based on scores)
+// ══════════════════════════════════════════════════════
+
+function generateStrengths(scores, ranked) {
+  const strengths = [];
+  const explore   = [];
+
+  const [d1, d2, d3, d4] = ranked.map(r => ({d: r[0], s: r[1]}));
+
+  // High scorers → strengths
+  const strengthMap = {
+    marketing: ['Customer insight and behavioural analysis','Brand strategy and positioning','Persuasive communication and storytelling','Campaign design and market segmentation'],
+    hr:        ['People development and coaching','Conflict mediation and team building','Organisational design and culture shaping','Talent acquisition and performance management'],
+    analytics: ['Data-driven decision-making','Quantitative modelling and forecasting','Business intelligence and dashboard design','Pattern recognition and hypothesis testing'],
+    finance:   ['Financial analysis and valuation','Investment evaluation and risk quantification','Cost management and profitability analysis','Capital allocation and strategic budgeting']
+  };
+  const exploreMap = {
+    marketing: 'digital marketing and omnichannel strategy',
+    hr:        'advanced people analytics and HR technology',
+    analytics: 'machine learning applications in business',
+    finance:   'derivatives, structured finance, or venture capital'
+  };
+
+  // Top 2 domains → 2 strengths each
+  [d1.d, d2.d].forEach(d => {
+    const pool = strengthMap[d].sort(() => Math.random()-.5);
+    strengths.push(pool[0], pool[1]);
+  });
+
+  // Bottom 2 → areas to explore
+  [d3.d, d4.d].forEach(d => {
+    explore.push(`Deeper understanding of ${exploreMap[d]}`);
+  });
+  // If lowest score is very low, add a generic note
+  if (d4.s < 50) explore.push(`Building foundational competency in ${DOMAIN_NAMES[d4.d]} fundamentals`);
+
+  return { strengths, explore };
+}
+
+// ══════════════════════════════════════════════════════
+//  INSIGHTS  (what answer patterns suggest)
+// ══════════════════════════════════════════════════════
+
+function generateInsights(scores, ranked) {
+  const insights = [];
+  const [d1,,d3,d4] = ranked.map(r => ({d:r[0], s:r[1]}));
+
+  if (d1.s >= 80) insights.push(`Strong, consistent preference for ${DOMAIN_NAMES[d1.d]}-oriented challenges`);
+  else if (d1.s >= 65) insights.push(`Clear but nuanced affinity for ${DOMAIN_NAMES[d1.d]} work`);
+
+  // Specific insight by top domain
+  if (d1.d === 'analytics') {
+    insights.push('High analytical orientation — you gravitate toward evidence before action');
+    insights.push('Comfort with ambiguity in data interpretation');
+  } else if (d1.d === 'marketing') {
+    insights.push('Strong customer orientation — you think from the market\'s perspective');
+    insights.push('Creative and communicative strengths evident across responses');
+  } else if (d1.d === 'hr') {
+    insights.push('People-first mindset — you prioritise human capital over transactional outcomes');
+    insights.push('Strong empathy-driven leadership orientation');
+  } else if (d1.d === 'finance') {
+    insights.push('Quantitative precision and financial rigour evident in response patterns');
+    insights.push('Strong preference for structured, numbers-based reasoning');
+  }
+
+  // Overlap insight
+  const overlap = ranked[1][1] - ranked[2][1];
+  if (overlap < 8) insights.push(`Moderate versatility: your 2nd and 3rd scores are close, suggesting genuine interest across multiple domains`);
+
+  // Low score insight
+  if (d4.s < 50) insights.push(`Lower engagement with ${DOMAIN_NAMES[d4.d]}-specific thinking compared to other domains`);
+  else if (d4.s < 60) insights.push(`Moderate, rather than strong, orientation toward ${DOMAIN_NAMES[d4.d]} challenges`);
+
+  // Reverse-scored insight (check if many reverse questions got high scores = low actual fit)
+  const reverseQs = assessment.filter(q => q.reverse);
+  let reverseHighCount = 0;
+  reverseQs.forEach(q => { if ((answers[q.id]||3) >= 4) reverseHighCount++; });
+  if (reverseHighCount >= 3) insights.push('Tendency to prefer experiential or intuitive approaches over purely structured frameworks');
+
+  return insights.slice(0, 6); // max 6
+}
+
+// ══════════════════════════════════════════════════════
+//  RADAR CHART  (pure Canvas, no library)
+// ══════════════════════════════════════════════════════
+
+function drawRadar(scores) {
+  const canvas = document.getElementById('radar-canvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  const R  = Math.min(W,H)*0.38;
+  const labels = ['Marketing','Business\nAnalytics','Finance','HR Mgmt'];
+  const domKeys = ['marketing','analytics','finance','hr'];
+  const colors  = ['#f59e0b','#4f46e5','#10b981','#ec4899'];
+  const n = 4;
+  const angles  = domKeys.map((_,i) => -Math.PI/2 + i*(2*Math.PI/n));
+
+  ctx.clearRect(0,0,W,H);
+
+  // Grid circles
+  [20,40,60,80,100].forEach(pct => {
+    ctx.beginPath();
+    angles.forEach((a,i) => {
+      const r = R*(pct/100);
+      const x = cx + r*Math.cos(a), y = cy + r*Math.sin(a);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(100,100,160,.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // pct label
+    ctx.fillStyle = '#aaa';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(pct+'%', cx, cy - R*(pct/100) - 2);
+  });
+
+  // Spokes
+  angles.forEach(a => {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + R*Math.cos(a), cy + R*Math.sin(a));
+    ctx.strokeStyle = 'rgba(100,100,160,.15)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+
+  // Data polygon with gradient fill
+  ctx.beginPath();
+  angles.forEach((a,i) => {
+    const pct = scores[domKeys[i]] / 100;
+    const x = cx + R*pct*Math.cos(a), y = cy + R*pct*Math.sin(a);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(79,70,229,.12)';
+  ctx.fill();
+  ctx.strokeStyle = '#4f46e5';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Dots per domain
+  angles.forEach((a,i) => {
+    const pct = scores[domKeys[i]] / 100;
+    const x = cx + R*pct*Math.cos(a), y = cy + R*pct*Math.sin(a);
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, 2*Math.PI);
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // Labels
+  angles.forEach((a, i) => {
+    const offset = 22;
+    const lx = cx + (R + offset) * Math.cos(a);
+    const ly = cy + (R + offset) * Math.sin(a);
+    ctx.fillStyle = '#1a1a2e';
+    ctx.font = 'bold 12px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lines = labels[i].split('\n');
+    lines.forEach((line, li) => {
+      ctx.fillText(line, lx, ly + li * 14 - (lines.length-1)*7);
+    });
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER RESULTS SCREEN
+// ══════════════════════════════════════════════════════
+
+function renderResults() {
+  const scores = computeScores();
+  const ranked = rankScores(scores);
+  results = { scores, ranked };
+
+  // --- Score cards ---
+  const scoreGrid = document.getElementById('score-grid');
+  scoreGrid.innerHTML = '';
+  const domainOrder = ['marketing','hr','analytics','finance'];
+  domainOrder.forEach(d => {
+    const pct   = scores[d];
+    const band  = scoreBand(pct);
+    const card  = document.createElement('div');
+    card.className = `score-card ${d}`;
+    card.innerHTML = `
+      <div class="s-domain">${DOMAIN_NAMES[d]}</div>
+      <div class="s-pct">${pct.toFixed(0)}%</div>
+      <span class="s-band ${band.cls}">${band.label}</span>
+      <div class="s-bar-track"><div class="s-bar-fill" style="width:0%" data-target="${pct}%"></div></div>
+    `;
+    scoreGrid.appendChild(card);
+  });
+
+  // Animate bars after render
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.s-bar-fill').forEach(el => {
+      el.style.width = el.getAttribute('data-target');
+    });
+  });
+
+  // --- Major / Minor ---
+  const [majorEntry, minorEntry] = ranked;
+  const diff = majorEntry[1] - minorEntry[1];
+  const closeNote = document.getElementById('close-score-note');
+  if (diff < 5) {
+    closeNote.style.display = 'block';
+    closeNote.innerHTML = `<strong>Note:</strong> Your top two specializations — <strong>${DOMAIN_NAMES[majorEntry[0]]}</strong> (${majorEntry[1].toFixed(0)}%) and <strong>${DOMAIN_NAMES[minorEntry[0]]}</strong> (${minorEntry[1].toFixed(0)}%) — are very closely matched. You have a blended profile and should consider both seriously. The distinction between major and minor reflects only a marginal difference.`;
+  } else {
+    closeNote.style.display = 'none';
+  }
+
+  const recRow = document.getElementById('rec-row');
+  recRow.innerHTML = `
+    <div class="rec-card major">
+      <div class="rec-role">Recommended Major</div>
+      <div class="rec-name">${DOMAIN_NAMES[majorEntry[0]]}</div>
+      <div class="rec-pct">Score: ${majorEntry[1].toFixed(0)}% · ${scoreBand(majorEntry[1]).label}</div>
+    </div>
+    <div class="rec-card minor">
+      <div class="rec-role" style="color:var(--accent-2);opacity:.7;">Recommended Minor</div>
+      <div class="rec-name">${DOMAIN_NAMES[minorEntry[0]]}</div>
+      <div class="rec-pct" style="color:var(--ink-soft)">Score: ${minorEntry[1].toFixed(0)}% · ${scoreBand(minorEntry[1]).label}</div>
+    </div>
+  `;
+
+  // --- Radar ---
+  setTimeout(() => drawRadar(scores), 100);
+
+  // --- Explanation ---
+  const expl = generateExplanation(ranked, scores);
+  document.getElementById('explanation-section').innerHTML = `
+    <div class="section-head"><div class="label">Why This Combination?</div><h2 class="headline mt-1">Understanding Your Fit</h2></div>
+    <div class="expl-section">
+      <h3>Why ${DOMAIN_NAMES[majorEntry[0]]}?</h3>
+      <p>${expl.majorWhy}</p>
+    </div>
+    <div class="expl-section">
+      <h3>Why ${DOMAIN_NAMES[minorEntry[0]]} as Minor?</h3>
+      <p>${expl.minorWhy}</p>
+    </div>
+    <div class="expl-section">
+      <h3>The Combined Profile</h3>
+      <p>${expl.combo}</p>
+    </div>
+  `;
+
+  // --- Strengths & Explore ---
+  const { strengths, explore } = generateStrengths(scores, ranked);
+  document.getElementById('strengths-section').innerHTML = `
+    <div class="section-head"><div class="label">Profile Analysis</div><h2 class="headline mt-1">Your Strengths</h2></div>
+    <ul class="insight-list mb-2">
+      ${strengths.map(s => `<li>${s}</li>`).join('')}
+    </ul>
+    <div class="section-head mt-3"><div class="label">Development Areas</div><h2 class="headline mt-1">Areas to Explore</h2></div>
+    <ul class="insight-list">
+      ${explore.map(e => `<li>${e}</li>`).join('')}
+    </ul>
+  `;
+
+  // --- Insights ---
+  const insights = generateInsights(scores, ranked);
+  document.getElementById('insights-section').innerHTML = `
+    <ul class="insight-list">
+      ${insights.map(i => `<li>${i}</li>`).join('')}
+    </ul>
+  `;
+
+  showScreen('results-screen');
+}
+
+// ══════════════════════════════════════════════════════
+//  QUESTION RENDERING
+// ══════════════════════════════════════════════════════
+
+function renderQuestion(idx) {
+  const q       = assessment[idx];
+  const total   = assessment.length;
+  const current = idx + 1;
+
+  // Progress
+  document.getElementById('q-counter').textContent  = `Question ${current} of ${total}`;
+  document.getElementById('progress-fill').style.width = `${(current/total)*100}%`;
+  document.getElementById('progress-pct').textContent  = `${Math.round((current/total)*100)}%`;
+
+  // Nav buttons
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  btnPrev.disabled = idx === 0;
+  if (idx === total - 1) {
+    btnNext.textContent = 'View My Results →';
+    btnNext.onclick = () => navigate(+1);
+  } else {
+    btnNext.textContent = 'Next →';
+    btnNext.onclick = () => navigate(+1);
+  }
+
+  // Likert scale
+  const likertOptions = [
+    {val:1, label:'Strongly\nDisagree'},
+    {val:2, label:'Disagree'},
+    {val:3, label:'Neutral /\nNot Sure'},
+    {val:4, label:'Agree'},
+    {val:5, label:'Strongly\nAgree'}
+  ];
+
+  const saved = answers[q.id];
+
+  const likertHTML = likertOptions.map(opt => `
+    <span>
+      <input type="radio" class="likert-opt" name="q_answer" id="opt_${opt.val}" value="${opt.val}" ${saved===opt.val?'checked':''}>
+      <label class="likert-lbl" for="opt_${opt.val}">
+        <span class="likert-dot"></span>
+        ${opt.label.replace(/\n/g,'<br>')}
+      </label>
+    </span>
+  `).join('');
+
+  document.getElementById('question-container').innerHTML = `
+    <div class="card q-card fade-up">
+      <div class="q-number">Question ${current} of ${total}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="likert-grid">
+        ${likertHTML}
+      </div>
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════
+
+function navigate(dir) {
+  // Save current answer
+  const selected = document.querySelector('input[name="q_answer"]:checked');
+  if (selected) {
+    answers[assessment[currentIdx].id] = parseInt(selected.value);
+  }
+
+  if (dir === +1) {
+    // Validate: must answer before proceeding
+    if (!answers[assessment[currentIdx].id]) {
+      flashRequired();
+      return;
+    }
+    if (currentIdx === assessment.length - 1) {
+      renderResults();
+      return;
+    }
+    currentIdx++;
+  } else {
+    if (currentIdx === 0) return;
+    currentIdx--;
+  }
+  renderQuestion(currentIdx);
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function flashRequired() {
+  const container = document.getElementById('question-container');
+  container.style.outline = '2px solid #ef4444';
+  container.style.borderRadius = '1rem';
+  // Add a temporary message
+  const msg = document.createElement('p');
+  msg.style.cssText = 'color:#ef4444;font-size:.85rem;font-weight:600;margin-top:.75rem;text-align:center;';
+  msg.textContent = 'Please select an answer before proceeding.';
+  msg.id = 'req-msg';
+  const old = document.getElementById('req-msg');
+  if (old) old.remove();
+  container.appendChild(msg);
+  setTimeout(() => { container.style.outline = ''; if (document.getElementById('req-msg')) document.getElementById('req-msg').remove(); }, 2200);
+}
+
+// ══════════════════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════════════════
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════
+//  START / RETAKE
+// ══════════════════════════════════════════════════════
+
+function startAssessment() {
+  assessment  = pickQuestions();
+  answers     = {};
+  currentIdx  = 0;
+  results     = null;
+  renderQuestion(0);
+  showScreen('assessment-screen');
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+function retake() {
+  showScreen('welcome-screen');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+</script>
+</body>
+</html>
